@@ -1,46 +1,93 @@
-# PMADS - Projectile Motion and Drag Simulation
+# PMADS — Projectile Motion and Drag Simulator
 
-The PMAD Simulation (PMADS) is a browser-based physics platform built to compliment existing curriculums in projectile motion (2d kinematics) and drag force. As it stands, the PMAD Simulation is entirely free, requiring no sign-up or log-in, and is entirely open-source. The platform itself can be found at pmad-sim.org.
+A browser-based physics platform for high school and introductory college physics. Models projectile motion under quadratic aerodynamic drag, with 12 user-controlled variables, iterative variable inference, and a three-point energy analysis. Free, no sign-up, open source. Live at **[pmad-sim.org](https://pmad-sim.org)**.
 
-## Functions
+Listed on [MERLOT](https://www.merlot.org/merlot/viewMaterial.htm?id=824240274) and [EdTechIndex](https://edtechindex.org/product/ultid/P469-6432-BA74-FB9A-AC/).
 
-**Simulation** Four launch parameters (initial velocity, height, launch angle, and ambient gravity) can be controlled to set a custom trajectory. The engine integrates forces at 1000 Hz and outputs trajectory data, as well as a three-point energy analysis.
+---
 
-**Game** A challenge is randomly generated with three parameters locked and one hidden. A target zone is shown on the graph. The variable slider can be adjusted to aim change trajectory towards the target. Once the trajectory reaches the target zone within ±2%, the challenge is completed.
+## How it works
 
-**Variable Inference Feature (BETA)** The new variable inference feature is available by toggling the variable inference field near the bottom of the simulator. Toggling the slider allows a new feature: one initial parameter (independent variable) can be inferred through the other three, as well as a user-selected resultant variable (distance, peak height, time, final velocity). Alongside the final result, given in the parameters tab of the result, the simulator outputs an uncertainty value, measuring the distance in the given and predicted dependent variable. In an unlikely scenario (such as a sudden decrease in velocity for a projectile with a low drag coefficient), the function will likely output the nearest physically possible situation, followed by a high uncertainty value.
+The simulation integrates forces numerically at **1000 Hz**. At each 1 ms timestep, the drag force is recalculated from instantaneous velocity:
 
-Alongside the other features, the PMAD Simulation offers academically relevant theory and explanations to how physical forces interact with kinematic properties, especially in two dimensions. PMADS features a theory page, a page explaining the variables inputted and outputted by the simulator, and a page expanding on the features of the simulator and platform, similar to the content of this README.
+```
+Fd = ½ρCdAv²
+```
+
+Because drag is velocity-dependent and nonlinear, it cannot be resolved analytically — high-frequency numerical integration is required for accuracy.
+
+---
+
+## Features
+
+**Simulation**
+- 4 launch parameters: initial velocity, height, launch angle, ambient gravity
+- 14 aerodynamic drag presets (baseball, arrow, shuttlecock, etc.) with manual override
+- 7 fluid density presets (air, vacuum, water, oil, etc.) with manual override
+- Outputs: distance, peak height, time of flight, final velocity, impact angle
+- Trajectory graph (matplotlib, base64-encoded PNG)
+- Three-point energy analysis (initial, peak, final) with energy-time graph
+
+**Variable Inference**
+- Toggle any one of the 4 launch parameters as unknown
+- Provide a known dependent variable (distance, peak height, time, or final velocity)
+- Bisection-based iterative solver converges to 0.1% relative uncertainty
+- Outputs inferred parameter value + convergence uncertainty
+
+**Game**
+- Randomly generates a challenge: 3 of 4 launch parameters locked, one hidden
+- Target zone shown on trajectory graph (±2% band)
+- Player adjusts the hidden variable to land within the target
+- Weighted random preset selection across drag and density presets
+
+---
+
+## Stack
+
+| Layer | Technology |
+|---|---|
+| Server | Python / Flask |
+| Physics engine | Python (NumPy-free, pure integration loop) |
+| Graphs | Matplotlib → base64 PNG |
+| Frontend | Vanilla JS, HTML, CSS |
+| Fonts | IBM Plex Sans / IBM Plex Mono |
+| Deployment | Railway (Docker-less, Procfile) |
+
+---
 
 ## Structure
 
-server.py
+```
+server.py                  Flask server, routes /simulate /game_setup /game_run
 requirements.txt
 backend/
-    simulation.py: Force integration
-    solver.py: Iterative solver
-    energyanalysis.py: Energy analysis
-    trajectorygraphing.py: Trajectory graph creation and export
-    main.py: Simulation request handler
-    game.py: Challenge generation and regeneration
+    simulation.py          1000 Hz force integration loop
+    solver.py              Bisection iterative solver
+    energyanalysis.py      Three-point KE/GPE/total energy analysis
+    trajectorygraphing.py  Matplotlib graph export
+    main.py                Simulation request handler
+    game.py                Challenge generation and evaluation
 frontend/
-    sim.html: Simulation interface
-    game.html: Game interface
-    index.html: Home
-    gameindex.html: Game home page
-    learn.html: Physics theory
-    features.html: Feature list
-    nav.css / stylesim.css / stylegame.css / ...: Various design files
-    images/: Images within website
+    sim.html               Simulator UI
+    game.html              Game UI
+    index.html             Home
+    gameindex.html         Game landing page
+    learn.html             Physics theory (MathJax)
+    features.html          Feature overview
+    results.html           Results explainer
+    nav.css / stylesim.css / stylegame.css / ...
+    images/
+```
+
+---
 
 ## Physics
 
-Drag force at each 1 ms timestep:
+Drag acts on both velocity components independently:
 
-Fd = 1/2 p A Cd v^2
+```
+Fy = -(mg + ½ρCdAvy²)      ay = Fy / m
+Fx = -(½ρCdAvx²)           ax = Fx / m
+```
 
-Velocity at each 1 ms timestep:
-
-v1=v0+a(t1-t0)
-
-Because drag force is dependent on instantaneous velocity, it must be calculated at a frequent rate to accurately model projectile motion.
+Mass no longer cancels once drag is introduced. Acceleration is recalculated at every timestep from instantaneous velocity, making the system non-analytically solvable and requiring numerical integration.

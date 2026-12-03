@@ -1,5 +1,8 @@
 .venv/
 .vscode/
+.claude/
 __pycache__/
 *.pyc
 *.pyo
+*.csv
+export_csv.py
