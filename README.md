@@ -83,11 +83,14 @@ frontend/
 
 ## Physics
 
-Drag acts on both velocity components independently:
+Drag magnitude depends on total speed, then is decomposed into components:
 
 ```
-Fy = -(mg + ½ρCdAvy²)      ay = Fy / m
-Fx = -(½ρCdAvx²)           ax = Fx / m
+v  = √(vx² + vy²)
+Fd = ½ρCdAv²
+
+Fy = -(mg + Fd·(vy/v))     ay = Fy / m
+Fx = -(Fd·(vx/v))          ax = Fx / m
 ```
 
 Mass no longer cancels once drag is introduced. Acceleration is recalculated at every timestep from instantaneous velocity, making the system non-analytically solvable and requiring numerical integration.
